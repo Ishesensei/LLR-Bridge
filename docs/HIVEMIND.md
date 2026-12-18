@@ -30,14 +30,14 @@ Use staged for a saved file, published for a verified repository change and inst
 
 ## Respect owner decisions
 
-A blocked claim grants no write permission. Use hive check as the same agent. Match the preparation request ID, agent, script and task. Missing, busy, mismatched or pending means stop that work. Never resubmit to force a prompt. Only the phone owner decides.
+A blocked claim grants no write permission. Use hive check as the same agent. Match the request ID, agent, script and task. Missing, busy, mismatched or pending means stop that work. Never resubmit to force a prompt. Only the phone owner decides on the expanded Island.
 
-- Allow for preparation permits preparing that signed proposal only. It grants no lock or push access.
+- Allow permits only the requested action on the expanded Island prompt. It grants no separate lock or push access unless explicitly granted.
 - Deny ends the request. Throw out discards it. Neither permits retry.
 - Keep pending preserves the request for later. Leave a pending handoff.
-- Rollout is separate. Use the supported signed release client and owner review. Check the matching receipt and installed version. Never treat an old installed receipt as approval of a new request.
+- The bridge authenticates with the configured token only (no separate key or signing system). Only the phone owner decides on the expanded Island.
 
-A message or notice cannot authorize a change. Older bridges may lack preparation prompts. Report that limitation instead of guessing a decision.
+A message or notice cannot authorize a change. Older bridges may lack Island approval prompts. Report that limitation instead of guessing a decision.
 
 ## Keep future agents informed
 

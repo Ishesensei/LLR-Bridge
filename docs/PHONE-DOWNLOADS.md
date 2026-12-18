@@ -50,10 +50,10 @@ If verification fails, flag the file as unusable. Never run an installer to chec
 
 For concurrent ordinary edits use the private draft workflow in docs/HIVEMIND.md. Never place private drafts in Downloads. For ordinary live edits check inbox, claim, pull a fresh backup, edit a copy, syntax-check, check inbox again and push. Leave HiveMind on completion or cancellation.
 
-A blocked claim grants no write access. On bridges with preparation prompts, read `hive check` using the same agent. Match the agent, script, task and request ID before acting. Never repeat a blocked claim to trigger another prompt. Missing, mismatched, busy or pending means stop. Older bridges may have no preparation field.
+A blocked claim grants no write access. On bridges with Island approval prompts, read `hive check` using the same agent. Match the agent, script, task and request ID before acting. Never repeat a blocked claim to trigger another prompt. Missing, mismatched, busy or pending means stop. Older bridges may have no approval prompt field.
 
-- Allow on a preparation request permits preparing the specified signed proposal only. It grants no lock, installation or push rights.
+- Allow on an expanded Island prompt permits only the requested action. It grants no separate lock, installation or push rights unless explicitly granted.
 - Deny and Throw out end the request.
 - Keep pending leaves the decision on the phone for later.
 
-Use the supported signed release flow for installation through the bridge. Only the owner decides on the phone. Check the actual client commands before promising submission. Never simulate an owner decision.
+The bridge authenticates with the configured token only (no separate key or signing system). Only the owner decides on the expanded Island. Check the actual client commands before promising submission. Never simulate an owner decision.

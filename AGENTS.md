@@ -15,7 +15,9 @@ Never print, commit, forward or log credentials, session files or configured bri
    Stop on errors or conflicts. For each edit, claim the script, pull a fresh backup, edit a copy,
    then push. For a new script, claim and use --path /OrbTheme/Folder. Push releases the claim.
 5. Requests refresh presence. Use `python llr.py hive touch --agent NAME` during long local work.
-   After five idle minutes or a restart, rejoin and review again. Respect a user's stop from the island.
+   After five idle minutes, rejoin and review again. After a bridge restart, run `hive touch` or
+   your next normal command with the same agent name to resume and review again. Respect a user's
+   stop from the island.
 6. Always run `python llr.py hive leave "summary" --agent NAME` on completion or cancellation,
    including read-only work. This releases claims and removes your presence.
 
@@ -66,16 +68,21 @@ shot FILE.jpg [scale]
 var NAME [VALUE]
 hive status | check | focus | logs [N] | inbox [--all] | touch
 hive say "message" [--to NAME] [--script SCRIPT]
+hive notice STAGE COMPONENT CHANGE EVIDENCE NEXT_ACTION
 hive claim SCRIPT "task"
 hive release SCRIPT
 hive scan | heal | revs
 hive undo [N] | redo [N] | restore REV_ID
 hive leave "summary"
+draft list | start SCRIPT TASK | inspect ID | sync ID
+draft review ID [--check PATH] | commit ID HASH
 ```
 
 Before undo, redo or restore, inspect revs and claim every affected script. Release afterward.
 No --force, eval, run, runscript, unrestricted dispatch or manual reports. Manage the bridge,
 HiveMind, AgentGuide and Re_DynamicIsland directly on the device. Never edit __* generated scripts.
+The bridge authenticates with the configured token only (no separate key or signing system);
+owner approvals use the expanded Island prompt.
 
 ## Theme rules
 

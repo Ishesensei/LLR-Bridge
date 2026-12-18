@@ -82,8 +82,9 @@ class Bridge:
         except (OSError, UnicodeError):
             coordination = ("Use draft review --check with trusted behavior tests for concurrent edits. Rejoin and recheck assignments after inactivity. Never replay a write. Report important changes via hive say and hive leave. Update shared "
                             "instructions with every important change. Check hive check for matching "
-                            "owner decisions. Allow for preparation only permits preparing a signed "
-                            "proposal. Stop on missing, pending, denied or discarded decisions. "
+                            "owner decisions. Allow on an expanded Island prompt only permits the requested "
+                            "action; the bridge uses token auth only (no key or signing system). "
+                            "Stop on missing, pending, denied or discarded decisions. "
                             "Read docs/HIVEMIND.md from the full checkout.")
         manual = RULES.parent / "docs" / "PHONE-DOWNLOADS.md"
         try:
