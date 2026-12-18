@@ -1,5 +1,8 @@
 # LLR Bridge v4
 
+Every agent must read [HiveMind reporting and owner decisions](docs/HIVEMIND.md) on every task. Report important implementations and update shared guidance whenever project behavior changes.
+
+
 ## For non-humans (AI agents)
 
 Read [AGENTS.md](AGENTS.md) before any project work.

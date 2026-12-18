@@ -77,15 +77,24 @@ class Bridge:
             raise ValueError("AGENTS.md mismatch. Update the client and phone together.")
         record = dict(session=data["session"], digest=hashlib.sha256(rules.encode()).hexdigest())
         private_write(self.cache, json.dumps(record))
+        try:
+            coordination = (RULES.parent / "docs" / "HIVEMIND.md").read_text(encoding="utf8")
+        except (OSError, UnicodeError):
+            coordination = ("Report important changes via hive say and hive leave. Update shared "
+                            "instructions with every important change. Check hive check for matching "
+                            "owner decisions. Allow for preparation only permits preparing a signed "
+                            "proposal. Stop on missing, pending, denied or discarded decisions. "
+                            "Read docs/HIVEMIND.md from the full checkout.")
         manual = RULES.parent / "docs" / "PHONE-DOWNLOADS.md"
         try:
             instructions = manual.read_text(encoding="utf8")
         except (OSError, UnicodeError):
             instructions = ("Manual phone updates require docs/PHONE-DOWNLOADS.md. "
                             "Obtain the complete checkout before staging phone files.")
-        return (rules + "\n--- Manual phone updates ---\n" + instructions +
+        return (rules + "\n--- Required HiveMind coordination ---\n" + coordination +
+                "\n--- Manual phone updates ---\n" + instructions +
                 "\n--- Device AgentGuide ---\n" + data["guide"] +
-                "\nAfter reviewing both, run python llr.py hive ack " + data["code"] +
+                "\nAfter reviewing all sections, run python llr.py hive ack " + data["code"] +
                 " --agent " + self.agent)
 
     def connected_request(self, payload, session):
@@ -166,6 +175,11 @@ def parse(argv):
     hive.add_parser("ack").add_argument("code")
     hive.add_parser("leave", aliases=["end"]).add_argument("summary", nargs="?", default="Done")
     hive.add_parser("inbox").add_argument("--all", action="store_true")
+    notice = hive.add_parser("notice", help="Send a change summary through hive say")
+    notice.add_argument("stage", choices=("implemented", "staged", "published", "installed",
+                                          "pending", "blocked", "failed", "reverted"))
+    for field in ("component", "change", "evidence", "next_action"):
+        notice.add_argument(field)
     say = hive.add_parser("say")
     say.add_argument("msg")
     say.add_argument("--to", default="all")
@@ -183,6 +197,13 @@ def parse(argv):
     action = values.pop("action", cmd)
     values.pop("agent")
     agent = values.pop("identity", opts.agent)
+    if action == "notice":
+        if any(not v.strip() or len(v.splitlines()) != 1 for v in values.values()):
+            notice.error("Use nonempty single-line fields")
+        msg = "[{stage}] {component} | {change} | Check: {evidence} | Next: {next_action}".format(**values)
+        if len(msg) > 240:
+            notice.error("Shorten the notice to 240 characters including labels")
+        return agent, "say", dict(to="all", script="", msg=msg)
     return agent, {"end":"leave", "log":"logs"}.get(action, action), values
 
 
