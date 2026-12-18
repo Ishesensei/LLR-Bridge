@@ -1,6 +1,6 @@
 // Copyright (c) 2026 ishesensei. Personal use only. See https://github.com/ishesensei/llr-bridge/blob/main/LICENSE
 // ===== LLR <-> AI live bridge  v4.1 =====
-// @version 4.1.1
+// @version 4.2.0
 // Create this as a script in Lightning Launcher Revival (LLR).
 // Run once  -> starts the bridge.   Run again -> stops it.
 //
@@ -81,7 +81,10 @@ function agentGate(storage,ownerUI) {
         if (!hm || !hm.get || !hm.leave) return;
         var agents = null;
         for (var name in sessions) {
-            if (now < sessions[name].until) continue;
+            if (now < sessions[name].until) {
+                if(pendingReview && pendingReview.agent===name && !active(hm,name))forget(name);
+                continue;
+            }
             if (active(hm, name)) leave(hm, name, "Session timed out");
             else forget(name);
         }
@@ -173,63 +176,68 @@ function agentGate(storage,ownerUI) {
                    summary:"Saved " + name, status:"done"});
         return result;
     }
-    // Ordinary drafts only. A pending card never owns a script lock.
-    var pendingReview=null, receipt=null;
-    function offerDraft(hm,ag,s,p){
-        var name=p.script,obj=editable(name),task=p.task,source=p.text;
-        if(!obj || !/^T[0-9]+$/.test(task) || typeof p.summary!=="string" ||
-           !p.summary.trim() || p.summary.length>180 || /[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(p.summary))
-            refuse(400,"Existing script, task ID and one-line summary required");
-        if(!ownerUI)refuse(409,"Island review unavailable");
+    // This is an owner decision about one immutable HiveMind source, never a write grant.
+    var pendingReview=null;
+    function propose(hm,ag,s,p){
+        var name="HiveMind",path="/OrbTheme/Core",task=p.task,source=p.text,summary=p.summary;
+        if(p.script!==name || p.path!==undefined)refuse(403,"Only HiveMind can be proposed");
+        if(typeof task!=="string" || !/^T[0-9]+$/.test(task) || typeof summary!=="string" ||
+           !summary.trim() || summary.length>180 || /[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(summary))
+            refuse(400,"Task number and one-line change summary required");
+        if(!ownerUI || !ownerUI.live())refuse(409,"Phone review unavailable");
+        var obj=safeScript(name);
+        if(!obj || String(obj.getPath())!==path)refuse(409,"Check HiveMind on the phone");
+        var base=String(obj.getText()),objId=String(obj.getId());
         validate(source);
-        var path=String(obj.getPath()),base=String(obj.getText());
-        if(!/^\/OrbTheme(\/|$)/.test(path) || source.indexOf(TOKEN)>=0 || p.summary.indexOf(TOKEN)>=0)
-            refuse(403,"Only ordinary theme updates are eligible");
-        var id=ownerUI.hash(JSON.stringify([ag,task,name,path,p.base,source,p.summary])).slice(0,24);
-        if(receipt && receipt.id===id)return receipt;
-        if(pendingReview || ownerUI.busy())refuse(409,"Owner review slot occupied");
-        if(typeof p.base!=="string" || ownerUI.hash(base)!==p.base || source===base)refuse(409,"Recheck current source");
+        if(source.indexOf(TOKEN)>=0 || summary.indexOf(TOKEN)>=0)refuse(403,"Private data");
+        if(typeof p.base!=="string" || ownerUI.hash(base)!==p.base || source===base)
+            refuse(409,"Pull the current HiveMind and review your changes");
+        var digest=ownerUI.hash(source);
+        var id=ownerUI.hash(JSON.stringify([ag,task,objId,p.base,digest])).slice(0,24);
+        if(s.receipt && s.receipt.id===id)return s.receipt;
+        if(pendingReview || ownerUI.busy())refuse(409,"A phone decision is pending");
         var generation;
         function check(){
-            var state=hm.get(),board=state.board,row=board && board.rows[task];
+            var state=hm.get(),board=state.board,row=board && board.rows[task],latest=safeScript(name);
             if(!ownerUI.live() || sessions[ag]!==s || !s.ready || s.until<=clockMs() ||
                s.guide!==guide() || !active(hm,ag) || !row || board.hold ||
                (row.state!=="working" && row.state!=="resumed") ||
-               (row.lead!==ag && (row.accepted||[]).indexOf(ag)<0) ||
-               (generation && generation!==JSON.stringify([row.generation,row.goal,row.lead,row.state,row.replace])))
+               (row.lead!==ag && (row.accepted||[]).indexOf(ag)<0))
                 refuse(409,"Assignment changed or unavailable");
-            generation=JSON.stringify([row.generation,row.goal,row.lead,row.state,row.replace]);
-            var latest=editable(name);
-            if(!latest || String(latest.getPath())!==path || String(latest.getText())!==base)
-                refuse(409,"Source changed");
+            var version=JSON.stringify([row.generation,row.goal,row.lead,row.state,row.replace]);
+            if(generation && generation!==version)refuse(409,"Task changed");
+            generation=version;
+            if(!latest || String(latest.getId())!==objId || String(latest.getPath())!==path ||
+               String(latest.getText())!==base)refuse(409,"Source changed");
         }
         check();
-        var item={id:id,agent:ag,state:"pending",script:name};
+        if(hm.get().locks[name])refuse(409,"HiveMind is busy");
+        var item={id:id,agent:ag,state:"pending",script:name,sha256:digest};
         function finish(status){
             item.state=status;pendingReview=null;ownerUI.clear(id);
         }
         function decide(action){
-            if(pendingReview!==item || item.state!=="pending" || !ownerUI.live())return;
-            if(action==="ignore")return;
-            if(action==="deny" || action==="discard"){finish(action==="deny"?"denied":"discarded");return;}
+            if(pendingReview!==item || item.state!=="pending" || !ownerUI.live() || !ownerUI.focused())return;
+            if(action==="later")return;
+            if(action==="deny"){finish("denied");return;}
             if(action!=="allow")return;
-            var held=false,writing=false,status="stale";
+            item.state="checking";
+            var held=false,writing=false,status="stale",claim;
             try{
                 check();
-                if(hm.get().locks[name] || requireOK(hm.inbox({agent:ag,unreadOnly:true,markRead:false})).messages.length){
-                    ownerUI.note("Agent busy or unread messages. Review later.");return;
-                }
-                change(hm,ag,s,{action:"claim",script:name,task:"["+task+"] "+p.summary});
+                if(hm.get().locks[name] || requireOK(hm.inbox({agent:ag,unreadOnly:true,markRead:false})).messages.length)
+                    throw Error("Session changed");
+                claim=requireOK(hm.claim({agent:ag,script:name,task:"["+task+"] "+summary,ttlMs:idleMs}));
                 held=true;
+                if(claim.shared)throw Error("Not exclusive");
                 var snap=requireOK(hm.pull({agent:ag,script:name}));
-                if(String(snap.text)!==base)throw Error("Changed");
-                s.claims[name].base=base;s.claims[name].rev=snap.rev;
+                if(String(snap.text)!==base || snap.rev==null)throw Error("Stale base");
                 ownerUI.backup(name,path,base);
                 check();
-                if(!ownerUI.focused())throw Error("Launcher lost focus");
+                if(lock(hm,ag,name,true).expiresAt!==claim.expiresAt || !ownerUI.focused())
+                    throw Error("Review no longer valid");
                 writing=true;
-                change(hm,ag,s,{action:"push",script:name,text:source});
-                held=false;
+                requireOK(hm.push({agent:ag,script:name,text:source,baseRev:snap.rev}));
                 if(String(obj.getText())!==source)throw Error("Readback failed");
                 status="installed";
             }catch(e){
@@ -237,20 +245,21 @@ function agentGate(storage,ownerUI) {
                     status="inspect";
                     try{
                         var actual=String(obj.getText());
-                        if(actual===source && held && hm.get().locks[name] && hm.get().locks[name].agent===ag){
+                        if(actual===source && lock(hm,ag,name,true).expiresAt===claim.expiresAt){
                             obj.setText(base);LL.save();
                             if(String(obj.getText())===base)status="restored";
                         }else if(actual===base)status="unchanged";
                     }catch(ignore){}
                 }
             }finally{
-                if(held)try{change(hm,ag,s,{action:"release",script:name});}catch(ignore){}
+                if(held)try{hm.release({agent:ag,script:name});}catch(ignore){}
             }
-            finish(status);ownerUI.note(name+" · "+status);
+            finish(status);
+            ownerUI.note(status==="installed"?"HiveMind saved. Restart LLR.":"HiveMind · "+status);
         }
-        receipt=pendingReview=item;
-        try{ownerUI.pin(id,ag+" · "+task+"\n"+name+"\n"+p.summary,decide);}
-        catch(e){pendingReview=receipt=null;ownerUI.clear(id);refuse(409,"Unable to show Island review");}
+        s.receipt=pendingReview=item;
+        try{ownerUI.pin(id,ag+" · "+task+"\n"+summary,decide,base,source,digest);}
+        catch(e){pendingReview=s.receipt=null;ownerUI.clear(id);refuse(409,"Unable to show phone review");}
         return item;
     }
     function history(hm, ag, s, p) {
@@ -351,8 +360,9 @@ function agentGate(storage,ownerUI) {
             hm.report({agent:ag, op:"active", summary:"Running " + op, status:"working"});
         s.until = now + idleMs;
         switch (op) {
-        case "offer": return offerDraft(hm,ag,s,p);
-        case "decision": return receipt && receipt.agent===ag ? receipt : {state:"none"};
+        case "offer": refuse(403,"Ordinary draft offers are disabled");
+        case "propose": return propose(hm,ag,s,p);
+        case "decision": return s.receipt || {state:"none"};
         case "status": return hm.get();
         case "touch": return {ok:true};
         case "logs": return hm.get().logs.slice(0, Math.min(80, Math.max(1, Number(p.limit) || 5)));
@@ -412,6 +422,13 @@ function screenshot(scale) {
     } finally { bm.recycle(); }
 }
 
+function changedLines(base,source){
+    var a=base.split("\n"),b=source.split("\n"),i=0,j=a.length,k=b.length;
+    while(i<j && i<k && a[i]===b[i])i++;
+    while(j>i && k>i && a[j-1]===b[k-1]){j--;k--;}
+    return "Changed region from line "+(i+1)+"\n\nPrevious\n"+a.slice(i,j).join("\n")+
+        "\n\nProposed\n"+b.slice(i,k).join("\n");
+}
 function islandDraftUI(channel){
     var key="orbIslandPendingRelease",dialog=null,card=null;
     function live(){return props.get(KEY)===channel && channel.isOpen();}
@@ -428,35 +445,41 @@ function islandDraftUI(channel){
             card=null;if(dialog)dialog.dismiss();dialog=null;sync();
         }
     }
-    function pin(id,summary,decide){
+    function pin(id,summary,decide,base,source,digest){
         function open(){
             if(!card || card.id!==id || !live() || dialog || !focused())return;
             var a=getActiveScreen().getContext(),box=new android.widget.LinearLayout(a);
-            box.setOrientation(1);
+            var pad=Math.round(16*a.getResources().getDisplayMetrics().density);
+            box.setOrientation(1);box.setPadding(pad,0,pad,pad);
             var b=new android.app.AlertDialog.Builder(a);
-            b.setTitle("Review theme change");b.setMessage(summary+"\n\nAllow saves a backup and applies this change.");
+            b.setTitle("Update HiveMind?");
+            var scroll=new android.widget.ScrollView(a),info=new android.widget.TextView(a);
+            info.setTextSize(14);info.setTextIsSelectable(true);
+            info.setText(summary+"\n\nAllow saves a backup and replaces only HiveMind. Restart LLR to activate. "+
+                "Choose later keeps this request in the Island until the session ends.\n\n"+
+                "SHA-256  "+digest+"\n\n"+changedLines(base,source));
+            scroll.addView(info);
+            box.addView(scroll,new android.widget.LinearLayout.LayoutParams(-1,Math.min(pad*13,Math.round(a.getResources().getDisplayMetrics().heightPixels*0.30))));
             var d=b.setView(box).create();d.getWindow().addFlags(8192);
             function button(title,action){
                 var v=new android.widget.Button(a);v.setText(title);v.setFilterTouchesWhenObscured(true);
                 v.setOnClickListener(new android.view.View.OnClickListener({onClick:function(){
-                    if(dialog!==d || !live() || !focused() || !v.isEnabled())return;
+                    if(dialog!==d || !live() || !focused() || !v.isEnabled() || !card || card.id!==id)return;
                     try{decide(action);}finally{d.dismiss();}
                 }}));
                 box.addView(v);return v;
             }
             var ok=button("Allow","allow");ok.setEnabled(false);
-            button("Deny","deny");button("Throw out","discard");button("Ignore","ignore");
+            button("Deny","deny");button("Choose later","later");
             d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener({onDismiss:function(){
                 if(dialog===d)dialog=null;
             }}));
-            d.show();dialog=d;later(function(){if(dialog===d)ok.setEnabled(true);},700);
+            d.show();dialog=d;card.opened=true;later(function(){if(dialog===d)ok.setEnabled(true);},700);
         }
-        card={id:id,summary:summary,open:open};
+        card={id:id,summary:"HiveMind · "+summary,open:open};
         props.put(key,card);sync();
-        later(function(){
-            if(!card || card.id!==id || !live())return;
-            var island=props.get("orbDynamicIsland");if(island)island.expand();
-        },300);
+        // One presentation attempt. Dismissal or a locked screen leaves the card available.
+        later(function(){if(card && card.id===id && !card.opened)try{card.open();}catch(ignore){}},350);
     }
     return {pin:pin,clear:clear,live:live,focused:focused,note:toast,
         busy:function(){return !!props.get(key);},
@@ -565,6 +588,16 @@ if (old == null && TOKEN.indexOf("CHANGE_ME") == 0) {
         props.put(KEY, chan);
         props.put(KEY+".reviewChannel",chan);
         props.put(KEY+".endReview",ownerUI.close);
+        // A cold start can run before the launcher has an attached window.
+        function refreshIsland(){
+            try{
+                if(props.get(KEY)!==chan || !chan.isOpen())return;
+                var island=props.get("orbDynamicIsland"),hm=props.get("orbHiveMind");
+                if(hm && (!island || !island.views || !island.views.root.isAttachedToWindow()))
+                    hm.syncPill();
+            }catch(ignore){}
+        }
+        later(refreshIsland,1200);later(refreshIsland,3500);
         var ticks = 0;
 
         var readLine = function (inp) {

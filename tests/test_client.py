@@ -66,6 +66,20 @@ class ClientTests(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             llr.parse(["push", "Demo", "test.js", "--force"])
 
+    def test_hivemind_proposal(self):
+        base = self.home / "base.js"
+        work = self.home / "work.js"
+        base.write_bytes(b"1\r\n")
+        work.write_bytes(b"2\r\n")
+        with patch.object(llr, "cfg", return_value=("localhost", "demo")), \
+             patch.object(llr.Bridge, "command", return_value={"state":"pending"}) as send, \
+             contextlib.redirect_stdout(io.StringIO()):
+            llr.main(["hive", "propose", "T8", str(base), str(work), "Fix", "--agent", NAME])
+        send.assert_called_once_with("propose", script="HiveMind", task="T8", text="2\r\n",
+                                     summary="Fix", base=llr.hashlib.sha256(base.read_bytes()).hexdigest())
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            llr.parse(["draft", "offer", "id", "hash", "message", "--agent", NAME])
+
     def test_installer(self):
         base = self.home / "setup"
         env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home))

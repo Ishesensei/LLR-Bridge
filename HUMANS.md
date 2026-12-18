@@ -1,5 +1,7 @@
 # Set up LLR Bridge
 
+**Bridge 4.2.0** asks the phone owner only about HiveMind updates. Choose **Allow** to save one reviewed change, **Deny** to reject it, or **Choose later** to reopen it from the Island during the same session. See the [phone review instructions](docs/HIVEMIND.md). Update the bridge and client together.
+
 Every agent must read [HiveMind reporting and owner decisions](docs/HIVEMIND.md) on every task. Rejoin and check assignments after inactivity. Use private drafts for concurrent ordinary edits. Report important implementations and update shared guidance whenever project behavior changes.
 
 

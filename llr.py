@@ -81,10 +81,8 @@ class Bridge:
             coordination = (RULES.parent / "docs" / "HIVEMIND.md").read_text(encoding="utf8")
         except (OSError, UnicodeError):
             coordination = ("Use draft review --check with trusted behavior tests for concurrent edits. Rejoin and recheck assignments after inactivity. Never replay a write. Report important changes via hive say and hive leave. Update shared "
-                            "instructions with every important change. Check hive check for matching "
-                            "owner decisions. Allow on an expanded Island prompt only permits the requested "
-                            "action; the bridge uses token auth only (no key or signing system). "
-                            "Stop on missing, pending, denied or discarded decisions. "
+                            "instructions with every important change. Only HiveMind updates have a phone decision. "
+                            "Allow applies one reviewed change. Deny ends it. Choose later leaves it pending. "
                             "Read docs/HIVEMIND.md from the full checkout.")
         manual = RULES.parent / "docs" / "PHONE-DOWNLOADS.md"
         try:
@@ -173,7 +171,10 @@ def parse(argv):
     hive = commands.add_parser("hive").add_subparsers(dest="action", required=True)
     for name in ("status", "touch", "check", "focus", "scan", "heal", "revs"):
         hive.add_parser(name)
-    hive.add_parser("decision", help="Read your latest Island draft decision")
+    hive.add_parser("decision", help="Read your HiveMind update decision")
+    propose = hive.add_parser("propose", help="Ask the phone owner to review one HiveMind change")
+    for field in ("task", "original", "candidate", "summary"):
+        propose.add_argument(field)
     join = hive.add_parser("join")
     join.add_argument("identity")
     join.add_argument("role")
@@ -220,6 +221,11 @@ def main(argv):
         print(json.dumps(run(bridge, **params), ensure_ascii=False))
         return
     out = params.pop("out", None)
+    if action == "propose":
+        original = Path(params.pop("original")).read_bytes()
+        params["base"] = hashlib.sha256(original).hexdigest()
+        params["text"] = Path(params.pop("candidate")).read_bytes().decode("utf8")
+        params["script"] = "HiveMind"
     if action == "push":
         params["text"] = Path(params.pop("file")).read_text(encoding="utf8")
     result = bridge.command(action, **{k:v for k,v in params.items() if v is not None})

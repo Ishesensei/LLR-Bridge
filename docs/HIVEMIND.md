@@ -26,20 +26,28 @@ Multiple agents may work concurrently on the same script using private drafts (`
 - **Stages**: `staged` (saved file), `published` (verified repo change), `installed` (verified on device), `pending` / `blocked` / `failed` / `reverted`.
 - **Handoffs**: Start unfinished `hive leave` summaries with `Pending:` or `Incomplete:` and the next step. Never send credentials, tokens, or private paths.
 
-## Owner Decisions (Expanded Island)
+## HiveMind updates on bridge 4.2.0
 
-- The bridge uses configured token auth only (no key or signing system). Only the phone owner decides on the expanded Island.
-- A blocked claim grants no write permission; check `hive check` as the same agent. Missing, busy, mismatched, or pending means stop (never resubmit to force a prompt).
-- **Allow**: permits only the requested action. **Deny / Throw out**: ends request (no retry). **Keep pending**: leaves for later.
+Only a proposed update to the existing `/OrbTheme/Core/HiveMind` opens a phone decision. Regular theme edits retain their claim, backup, review and commit process. The bridge, AgentGuide, Island and generated scripts remain unavailable for direct bridge edits. Never use another script to apply a blocked change.
+
+With an active assignment and the matching client, use the following commands with your own task number and agent identity. Pull a fresh base, edit a separate candidate, run syntax and behavior checks and inspect the diff before submitting.
+
+```sh
+python llr.py pull HiveMind original.js
+# Prepare candidate.js from original.js and test it.
+node --check candidate.js
+python llr.py hive propose T12 original.js candidate.js "Describe the exact change"
+python llr.py hive decision
+```
+
+The owner sees the agent, task, summary, candidate digest and changed region. Only the phone can decide.
+
+- **Allow** rechecks the assignment, session, source and exclusive claim. The bridge backs up the previous text, saves the exact candidate and verifies it. Restart LLR to activate it.
+- **Deny** closes the request without saving. Do not reoffer it.
+- **Choose later** or dismiss leaves the request in the Island under **Review update**. Open it there while the session is active. Only one request can wait. Departure, timeout or a bridge restart cancels it.
+
+Read the result with the submitting session. Match both request ID and SHA-256. Confirm installed text by pulling it again. Do not retry an uncertain submission, submit a decision remotely or substitute push or commit. Stop on a conflict or an expired, missing or mismatched receipt. Old draft offers are closed. Inspect revisions before proceeding.
 
 ## Keep Guidance Current
 
-`AGENTS.md` is compared byte-for-byte with `/LLR-Remote_Bridge` on the phone. Keep evolving operational rules here in `docs/HIVEMIND.md` (and `docs/PHONE-DOWNLOADS.md` for manual staging) so client/phone protocol stays compatible without requiring bridge reinstalls.
-
-## Optional owner review for ordinary drafts (bridge 4.1.1)
-
-When the owner asks to review an ordinary change, use `python llr.py draft offer ID HASH "Summary of the exact change"` after draft review. Use a clear description of impact. No new credentials are required. Never fall back to commit or push to get around an owner decision. The offer flow only covers existing editable /OrbTheme scripts. It cannot update the bridge, HiveMind, AgentGuide, Re_DynamicIsland or generated scripts.
-
-One proposal is held in memory for the active session. The Island opens a review card. Allow rechecks the assignment, conflicts and source, makes a private backup, and attempts a verified save. Deny and Throw out end the request. Ignore leaves it pending until the session ends or the bridge restarts. Do not prompt again. Keep the session active during review. Read `python llr.py draft inspect ID` for a matching decision and content check. If the state is unclear, inspect revisions. Never replay. Report the result and leave. The latest backup replaces the previous one. Only an unambiguous failed save with an intact claim can be automatically rolled back.
-
-This is opt-in. Regular push and draft commit retain their existing behavior. The public bridge has no publisher key workflow. A legacy bridge may expose different commands. Check the installed version.
+The phone compares AGENTS.md byte for byte. Keep the handshake compatible and document the current phone workflow here and in docs/PHONE-DOWNLOADS.md.

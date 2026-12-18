@@ -89,15 +89,13 @@ def parser(commands):
     start = sub.add_parser("start")
     start.add_argument("script")
     start.add_argument("task")
-    for name in ("sync", "review", "commit", "inspect", "offer"):
+    for name in ("sync", "review", "commit", "inspect"):
         p = sub.add_parser(name)
         p.add_argument("draft_id")
         if name == "review":
             p.add_argument("--check", help="Trusted Python test reading candidate JavaScript from stdin")
-        if name in ("offer", "commit"):
+        if name == "commit":
             p.add_argument("review_hash")
-        if name == "offer":
-            p.add_argument("summary")
 
 
 def assignment(client, state):
@@ -126,7 +124,7 @@ def claim(client, state):
             client.command("release", script=name)
 
 
-def run(client, operation, draft_id=None, script=None, task=None, review_hash=None, check=None, summary=None):
+def run(client, operation, draft_id=None, script=None, task=None, review_hash=None, check=None):
     if not client.agent:
         raise ValueError("Set LLR_AGENT")
     root = Path.home() / ".llr-drafts" / client.cache.stem
@@ -140,10 +138,10 @@ def run(client, operation, draft_id=None, script=None, task=None, review_hash=No
         else:
             import fcntl
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return execute(client, root, operation, draft_id, script, task, review_hash, check, summary)
+        return execute(client, root, operation, draft_id, script, task, review_hash, check)
 
 
-def execute(client, root, operation, draft_id, script, task, review_hash, check, summary):
+def execute(client, root, operation, draft_id, script, task, review_hash, check):
     if operation == "list":
         client.command("check")
         return [p.parent.name for p in root.glob("*/state.json")]
@@ -181,10 +179,7 @@ def execute(client, root, operation, draft_id, script, task, review_hash, check,
         return key
     live = client.command("pull", script=script)["text"]
     if state["phase"] == "offered":
-        result = client.command("decision")
-        if result.get("id") != state.get("offer_id"):
-            raise ValueError("No matching receipt. Check the Island. Never replay an uncertain offer.")
-        return dict(receipt=result, matches=digest(live)==state["sent"])
+        raise ValueError("Legacy owner offer closed. Inspect revisions. Never replay or commit this draft.")
     if state["phase"] in ("sending", "verified"):
         matches = digest(live) == state["sent"]
         if matches:
@@ -236,22 +231,10 @@ def execute(client, root, operation, draft_id, script, task, review_hash, check,
         return dict(review_hash=fingerprint, base=digest(live), external=external,
                     behavior_sha256=evidence, next="Inspect the checked diff before committing.")
     proof = state.get("validation", {})
-    if (operation not in ("commit", "offer") or state["phase"] != "reviewed" or
+    if (operation != "commit" or state["phase"] != "reviewed" or
             review_hash != fingerprint or proof.get("candidate") != fingerprint or
             proof.get("live") != digest(live) or (proof.get("required", True) and not proof.get("behavior"))):
         raise ValueError("Review the exact candidate first.")
-    if operation == "offer":
-        if not summary or not summary.strip() or len(summary)>180 or len(summary.splitlines())!=1:
-            raise ValueError("Write a single-line owner summary of up to 180 characters")
-        if client.command("check").get("unread"):
-            raise ValueError("Check your inbox before offering")
-        state["sent"] = snapshot(candidate)
-        save("offered")
-        result = client.command("offer", script=script, task=state["task"], text=candidate,
-                                base=digest(live), summary=summary)
-        state["offer_id"] = result["id"]
-        save("offered")
-        return result
     with claim(client, state) as holder:
         fresh = client.command("pull", script=script)["text"]
         if fresh != live or assignment(client, state) != current or client.command("check").get("unread"):
