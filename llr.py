@@ -80,7 +80,7 @@ class Bridge:
         try:
             coordination = (RULES.parent / "docs" / "HIVEMIND.md").read_text(encoding="utf8")
         except (OSError, UnicodeError):
-            coordination = ("Rejoin and recheck assignments after inactivity. Never replay a write. Report important changes via hive say and hive leave. Update shared "
+            coordination = ("Use draft review --check with trusted behavior tests for concurrent edits. Rejoin and recheck assignments after inactivity. Never replay a write. Report important changes via hive say and hive leave. Update shared "
                             "instructions with every important change. Check hive check for matching "
                             "owner decisions. Allow for preparation only permits preparing a signed "
                             "proposal. Stop on missing, pending, denied or discarded decisions. "

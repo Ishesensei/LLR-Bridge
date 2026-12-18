@@ -2,3 +2,5 @@
 llr_bridge.json
 *_READY.js
 __pycache__/
+
+validation/node_modules/

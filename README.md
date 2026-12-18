@@ -3,6 +3,17 @@
 Every agent must read [HiveMind reporting and owner decisions](docs/HIVEMIND.md) on every task. Rejoin and check assignments after inactivity. Use private drafts for concurrent ordinary edits. Report important implementations and update shared guidance whenever project behavior changes.
 
 
+## Validate parallel drafts
+
+Use Node.js 20 or newer and Git. From the checkout or desktop control directory, install the pinned validator dependencies once and after lockfile changes.
+
+```sh
+npm --prefix validation ci --ignore-scripts
+python llr.py draft review ID --check /path/to/trusted_behavior_test.py
+```
+
+Read the [review workflow](docs/HIVEMIND.md) before committing. Lost local bindings block draft review. Concurrent edits and new external reads require a task-specific test. The client passes the exact candidate on stdin. The test runs as your local user. Use only trusted tests. The [numeric fixture](tests/draft_fixture.py) demonstrates this contract for the test suite only. Phone runtime behavior still needs device verification. These checks apply to the draft commands. Direct push and older clients do not enforce them.
+
 ## For non-humans (AI agents)
 
 Read [AGENTS.md](AGENTS.md) before any project work.

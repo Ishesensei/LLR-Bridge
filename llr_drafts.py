@@ -9,6 +9,7 @@ import re
 import secrets
 import subprocess
 import tempfile
+import sys
 
 from llr import private_write
 
@@ -23,6 +24,47 @@ def syntax(text):
     proc = subprocess.run(["node", "--check"], input=text.encode(), capture_output=True)
     if proc.returncode:
         raise ValueError("Syntax check failed. Inspect the private candidate with node --check.")
+
+
+def dependencies(base, live, candidate):
+    validator = Path(__file__).resolve().parent / "validation" / "check.cjs"
+    try:
+        result = subprocess.run(
+            ["node", str(validator)],
+            input=json.dumps(dict(base=base, live=live, candidate=candidate)).encode(),
+            capture_output=True, timeout=20)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("Dependency analysis timed out. Review blocked.") from exc
+    if result.returncode:
+        if b"MODULE_NOT_FOUND" in result.stderr:
+            raise ValueError("Install draft dependencies with npm --prefix validation ci --ignore-scripts")
+        raise ValueError("Cannot analyze dependencies. Check script syntax and parser compatibility.")
+    report = json.loads(result.stdout)
+    if report["broken"]:
+        missing = ", ".join(f"{x['name']} at lines {x['lines']}" for x in report["broken"][:8])
+        raise ValueError("Lost local definition: " + missing + ". Repair the candidate and review again.")
+    return report["external"]
+
+
+def behavior(check, candidate):
+    # Only an explicitly selected, trusted local harness is run. No shell, phone
+    # configuration or script-supplied command. The harness owns its fixtures.
+    path = Path(check).expanduser().resolve(strict=True)
+    if path.suffix != ".py" or not path.is_file():
+        raise ValueError("Choose a trusted local Python behavior check")
+    env = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR")
+           if k in os.environ}
+    evidence = hashlib.sha256(path.read_bytes()).hexdigest()
+    try:
+        with tempfile.TemporaryDirectory() as work:
+            result = subprocess.run([sys.executable, "-I", str(path)], cwd=work,
+                                    env=env, input=candidate.encode(), timeout=30,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("Behavior check timed out. Review blocked.") from exc
+    if result.returncode or hashlib.sha256(path.read_bytes()).hexdigest() != evidence:
+        raise ValueError("Behavior check failed or changed. Fix and review again.")
+    return evidence
 
 
 def merge(base, mine, live):
@@ -50,6 +92,8 @@ def parser(commands):
     for name in ("sync", "review", "commit", "inspect"):
         p = sub.add_parser(name)
         p.add_argument("draft_id")
+        if name == "review":
+            p.add_argument("--check", help="Trusted Python test reading candidate JavaScript from stdin")
         if name == "commit":
             p.add_argument("review_hash")
 
@@ -80,7 +124,7 @@ def claim(client, state):
             client.command("release", script=name)
 
 
-def run(client, operation, draft_id=None, script=None, task=None, review_hash=None):
+def run(client, operation, draft_id=None, script=None, task=None, review_hash=None, check=None):
     if not client.agent:
         raise ValueError("Set LLR_AGENT")
     root = Path.home() / ".llr-drafts" / client.cache.stem
@@ -94,10 +138,10 @@ def run(client, operation, draft_id=None, script=None, task=None, review_hash=No
         else:
             import fcntl
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        return execute(client, root, operation, draft_id, script, task, review_hash)
+        return execute(client, root, operation, draft_id, script, task, review_hash, check)
 
 
-def execute(client, root, operation, draft_id, script, task, review_hash):
+def execute(client, root, operation, draft_id, script, task, review_hash, check):
     if operation == "list":
         client.command("check")
         return [p.parent.name for p in root.glob("*/state.json")]
@@ -163,17 +207,31 @@ def execute(client, root, operation, draft_id, script, task, review_hash):
     if state["phase"] == "syncing":
         raise ValueError("Sync interrupted. Run sync again.")
     candidate = read("candidate.js")
-    syntax(candidate)
     if not candidate.strip() or candidate == live:
         raise ValueError("Empty or already installed. Nothing to submit.")
     fingerprint = digest(candidate)
     if operation == "review":
-        state["review"] = fingerprint
+        # Revoke prior evidence even if this new attempt fails halfway through.
+        state.pop("validation", None)
+        save("checking")
+        syntax(candidate)
+        base = read("base.js")
+        external = dependencies(base, live, candidate)
+        required = live != base or bool(external)
+        if required and not check:
+            names = ", ".join(x["name"] for x in external[:8])
+            reason = ("New external references: " + names) if names else "Concurrent changes"
+            raise ValueError(reason + ". Pass --check PATH to a trusted behavior test.")
+        evidence = behavior(check, candidate) if check else None
+        state["validation"] = dict(candidate=fingerprint, live=digest(live),
+                                   behavior=evidence, required=required)
         save("reviewed")
-        return dict(review_hash=fingerprint, base=digest(live),
-                    next="Review the diff and affected behavior before committing this hash.")
+        return dict(review_hash=fingerprint, base=digest(live), external=external,
+                    behavior_sha256=evidence, next="Inspect the checked diff before committing.")
+    proof = state.get("validation", {})
     if (operation != "commit" or state["phase"] != "reviewed" or
-            review_hash != fingerprint or state["review"] != fingerprint):
+            review_hash != fingerprint or proof.get("candidate") != fingerprint or
+            proof.get("live") != digest(live) or (proof.get("required", True) and not proof.get("behavior"))):
         raise ValueError("Review the exact candidate first.")
     with claim(client, state) as holder:
         fresh = client.command("pull", script=script)["text"]
