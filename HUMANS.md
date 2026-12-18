@@ -387,3 +387,5 @@ Extract the ZIP from [Phone and PC](#phone-and-pc). Choose one option.
 6. Run `python llr.py ping`. Look for `pong v4`.
 
 </details>
+
+For manual Android updates, follow [the phone Downloads guide](docs/PHONE-DOWNLOADS.md). Check the phone mount before using a workspace folder.

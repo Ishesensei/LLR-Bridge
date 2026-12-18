@@ -84,3 +84,5 @@ Browser chat needs an AI assistant with remote control.
 > [!WARNING]
 > Use trusted private Wi-Fi only. Keep your token secret.
 > Stop the bridge when you're done.
+
+For manual Android updates, follow [the phone Downloads guide](docs/PHONE-DOWNLOADS.md). Check the phone mount before using a workspace folder.

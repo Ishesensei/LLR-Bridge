@@ -77,7 +77,14 @@ class Bridge:
             raise ValueError("AGENTS.md mismatch. Update the client and phone together.")
         record = dict(session=data["session"], digest=hashlib.sha256(rules.encode()).hexdigest())
         private_write(self.cache, json.dumps(record))
-        return (rules + "\n--- Device AgentGuide ---\n" + data["guide"] +
+        manual = RULES.parent / "docs" / "PHONE-DOWNLOADS.md"
+        try:
+            instructions = manual.read_text(encoding="utf8")
+        except (OSError, UnicodeError):
+            instructions = ("Manual phone updates require docs/PHONE-DOWNLOADS.md. "
+                            "Obtain the complete checkout before staging phone files.")
+        return (rules + "\n--- Manual phone updates ---\n" + instructions +
+                "\n--- Device AgentGuide ---\n" + data["guide"] +
                 "\nAfter reviewing both, run python llr.py hive ack " + data["code"] +
                 " --agent " + self.agent)
 
