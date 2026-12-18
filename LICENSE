@@ -1,0 +1,120 @@
+LLR-Bridge Personal Use License v1.3
+
+Copyright © 2026 ishesensei. All rights reserved.
+
+1. Scope
+This license covers the LLR-Bridge code, installer, documentation and assets
+in this repository that ishesensei owns or has authority to license (the
+"Software"). Third-party rights and separate license terms remain unaffected.
+
+Read these terms before installation or use. If you do not agree, do not
+install or use the Software under this license. This condition applies
+to manual installations as well as the supplied installers.
+
+2. Personal use only — organizational use prohibited
+Only individuals acting in a private capacity qualify for this license.
+If you qualify, ishesensei grants you a free, non-exclusive, non-transferable license to
+download, install, run and study the Software for your own personal,
+non-commercial purposes, including self-study. You may make the copies
+needed for installation and private backups. You may use the supplied
+installer and configure documented settings, including tokens and ports.
+Keep all copyright, license and attribution notices intact.
+
+Without prior express written permission from ishesensei, no organization
+or person acting on its behalf may download, install, deploy, run, evaluate,
+test, integrate or otherwise use the Software. This includes businesses and
+startups, government agencies, schools, universities, research institutions,
+nonprofits, charities, partnerships, associations and other organized groups.
+
+This restriction applies even to free, internal, non-commercial, educational,
+experimental and research use. It applies to employees, contractors,
+consultants and other representatives acting for an organization, even on
+personal devices, accounts or networks. Independent personal study and
+experimentation remain permitted under this license.
+
+Section 3 applies only to individuals acting independently. All organizational
+use rights are reserved, subject to Section 5. For written permission,
+contact ishesensei@gmail.com.
+
+3. Public demonstrations and credit
+You may publish screenshots, demonstrations, reviews and tutorials showing
+the Software in use. Include the following credit and link prominently in
+the work or its accompanying description.
+
+LLR-Bridge by ishesensei@gmail.com
+https://github.com/ishesensei/llr-bridge
+
+As a limited exception to the commercial-use restriction, you may earn
+platform advertising revenue from your own original reviews and tutorials
+that include commentary or instruction. This exception does not cover
+sponsorships, paid promotions, paywalled content or distribution of the
+Software. You may freely share the official project link.
+
+4. Restrictions
+Except as expressly permitted here, you may not modify, adapt, rebrand,
+translate, create derivative works from, or incorporate the Software or
+any part of it into another project. You may not redistribute, reupload,
+bundle, sublicense, rent, sell or otherwise provide copies to others.
+You may not use the Software for commercial purposes, including business
+operations, paid services or integration into paid products. You may not
+remove notices or claim authorship of the Software.
+
+5. Reserved rights
+ishesensei retains all rights in their original work, including the right
+to commercialize it. Additional permissions require prior written consent
+from ishesensei. Nothing here limits rights granted independently under
+GitHub's Terms of Service, including viewing and forking public repositories
+on GitHub, or rights that applicable law does not allow this license to limit.
+
+6. Termination
+Your permissions under this license end automatically if you violate its
+terms. Upon termination, stop using the Software and delete copies held
+under this license, except where applicable law permits retention.
+
+7. Risks, warranties and liability
+
+7.1 Remote access and automation
+The Software allows authorized clients to read and change launcher scripts
+and capture screenshots. Changed scripts can run later with launcher
+permissions. AI tools can misunderstand instructions, overwrite data or
+expose private information. Checks and backups cannot prevent every error
+or guarantee recovery. The bridge uses unencrypted HTTP. Anyone able to
+intercept traffic may obtain credentials or private data.
+
+Use the bridge only on a trusted private network and only with trusted
+clients. Protect tokens, session files and configured scripts. Keep independent
+backups, review automated changes and stop the bridge when idle. You are
+responsible for obtaining permission to access devices and data and for
+deciding what to share with third-party services. Obtain all required
+permissions before capturing or sharing another person's information.
+
+7.2 High-risk uses
+Do not use the Software in safety-critical systems where failure could cause
+injury, loss of life or serious property damage, including medical devices,
+emergency systems and industrial safety controls.
+
+7.3 Warranty and support
+To the fullest extent permitted by law, the Software is supplied "as is" and
+"as available" without express, implied or statutory warranties, including
+merchantability, fitness for a particular purpose and non-infringement.
+The author does not guarantee uninterrupted operation, security, accuracy,
+compatibility or any particular result from an AI or third-party service.
+Unless required by law or separately agreed in writing, the author has no
+obligation to provide ongoing support, updates, maintenance or data recovery.
+
+7.4 Limitation of liability
+To the fullest extent permitted by law, the author, contributors and rights
+holders disclaim liability to any person or entity, including users,
+organizations and third parties whose devices, accounts, data or services
+may be affected. This applies to claims for direct, indirect, incidental,
+special, punitive and consequential damages arising from installation,
+use or inability to use the Software, whether in contract, negligence or
+otherwise, even if advised of the risk.
+This includes device damage, data loss, privacy or security incidents,
+lost revenue, downtime and recovery costs, including losses arising from
+automated actions, third-party services or unauthorized modifications.
+
+8. Severability and survival
+If a provision is unenforceable, the remaining provisions continue in effect
+to the extent permitted by law. Sections 5, 7 and 8 continue after termination
+as applicable to prior use. Termination does not grant continued use rights.

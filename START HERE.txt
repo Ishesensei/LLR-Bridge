@@ -1,0 +1,46 @@
+PERSONAL USE ONLY - Read LICENSE v1.3 before installation.
+Organizations and anyone acting for them need prior written permission,
+even for free testing or education. Contact ishesensei@gmail.com.
+The wizard asks you to accept the license. See Section 7 for liability limits.
+Use trusted private networks only. HTTP is unencrypted. Remote clients can
+take screenshots and change scripts. Back up independently, review AI edits,
+keep credentials private and stop the bridge when idle.
+
+Bridge v4 requires HiveMind running and AgentGuide installed in LLR.
+Stop any older bridge before installing the v4 script. Read AGENTS.md in
+the control folder and join and acknowledge before copying scripts or
+taking screenshots. Use your session name in the wizard.
+
+LLR CONTROL - HOW TO START
+==========================
+
+0. EXTRACT the zip first! (Right-click the zip -> Extract All...)
+1. Open the extracted "LLR Control" folder and double-click "LLR Control.bat"
+2. Windows asks "Do you want to allow this app to make changes?" -> click YES
+3. A window opens. Follow the steps on the left, one by one.
+   Every screen tells you exactly what to do on the PC and on the phone.
+
+Steps you will see:
+   Welcome
+   1  Install tools        - installs Python for you (one click)
+   2  Your phone           - type the phone's IP (or click "Use Wi-Fi gateway" if on phone hotspot)
+   3  Create key & files   - one click (creates Documents\LLR-Control)
+   4  Put bridge on phone  - shows a QR code; scan it with the phone camera,
+                             copy the text, paste it into a new LLR script
+                             named LLR_Remote_Bridge, save, run it
+   5  Test connection      - should turn green: "Connected!"
+   6  Copy scripts to PC   - one click (skips bridge/secret scripts automatically)
+   7  AI guide             - one click; makes AI_GUIDE.md
+   Tools                   - for later: test, screenshot, new IP, refresh guide
+
+When finished: give your AI the file
+   Documents\LLR-Control\AI_GUIDE.md
+and tell it to work in the folder
+   Documents\LLR-Control
+
+Troubleshooting:
+- If you see "WinError 10013": Windows Firewall, antivirus, or an AI tool's
+  network sandbox is blocking Python sockets. Test "llr.bat ping" in a normal
+  Command Prompt inside Documents\LLR-Control first.
+- Don't open the "engine" folder - those are the program files.
+- Never share .bridge_token, ~/.llr_bridge.json, or phone/LLR_Remote_Bridge_READY.js.
