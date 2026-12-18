@@ -1,6 +1,6 @@
 PERSONAL USE ONLY - Read LICENSE v1.3 before installation.
 
-Every agent must read [HiveMind reporting and owner decisions](docs/HIVEMIND.md) on every task. Report important implementations and update shared guidance whenever project behavior changes.
+Every agent must read [HiveMind reporting and owner decisions](docs/HIVEMIND.md) on every task. Rejoin and check assignments after inactivity. Use private drafts for concurrent ordinary edits. Report important implementations and update shared guidance whenever project behavior changes.
 
 Organizations and anyone acting for them need prior written permission,
 even for free testing or education. Contact ishesensei@gmail.com.

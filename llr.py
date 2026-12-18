@@ -80,7 +80,7 @@ class Bridge:
         try:
             coordination = (RULES.parent / "docs" / "HIVEMIND.md").read_text(encoding="utf8")
         except (OSError, UnicodeError):
-            coordination = ("Report important changes via hive say and hive leave. Update shared "
+            coordination = ("Rejoin and recheck assignments after inactivity. Never replay a write. Report important changes via hive say and hive leave. Update shared "
                             "instructions with every important change. Check hive check for matching "
                             "owner decisions. Allow for preparation only permits preparing a signed "
                             "proposal. Stop on missing, pending, denied or discarded decisions. "
@@ -151,6 +151,9 @@ def parse(argv):
     opts, args = flags.parse_known_args(argv)
     parser = argparse.ArgumentParser(description=__doc__, parents=[flags], allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
+    if (RULES.parent / "llr_drafts.py").is_file():
+        from llr_drafts import parser as draft_parser
+        draft_parser(commands)
     for name in ("ping", "list"):
         commands.add_parser(name)
     pull = commands.add_parser("pull")
@@ -210,6 +213,10 @@ def parse(argv):
 def main(argv):
     agent, action, params = parse(argv)
     bridge = Bridge(*cfg(), agent)
+    if action == "draft":
+        from llr_drafts import run
+        print(json.dumps(run(bridge, **params), ensure_ascii=False))
+        return
     out = params.pop("out", None)
     if action == "push":
         params["text"] = Path(params.pop("file")).read_text(encoding="utf8")

@@ -171,7 +171,7 @@ def main():
     save_private(Path(base) / ".bridge_token", token + "\n")
 
     # client + wrappers + copy of setup_llr_control.py so AI_GUIDE commands work in control folder
-    for rel in ("LICENSE", "llr.py", "AGENTS.md", "onboard.py", "bridge/LLR_Remote_Bridge.js"):
+    for rel in ("LICENSE", "llr.py", "llr_drafts.py", "docs/HIVEMIND.md", "docs/PHONE-DOWNLOADS.md", "AGENTS.md", "onboard.py", "bridge/LLR_Remote_Bridge.js"):
         target = Path(base) / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         if (ROOT / rel).resolve() != target.resolve():

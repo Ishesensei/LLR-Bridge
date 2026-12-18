@@ -48,7 +48,7 @@ If verification fails, flag the file as unusable. Never run an installer to chec
 
 ## Live changes and blocked requests
 
-For ordinary live edits check inbox, claim, pull a fresh backup, edit a copy, syntax-check, check inbox again and push. Leave HiveMind on completion or cancellation.
+For concurrent ordinary edits use the private draft workflow in docs/HIVEMIND.md. Never place private drafts in Downloads. For ordinary live edits check inbox, claim, pull a fresh backup, edit a copy, syntax-check, check inbox again and push. Leave HiveMind on completion or cancellation.
 
 A blocked claim grants no write access. On bridges with preparation prompts, read `hive check` using the same agent. Match the agent, script, task and request ID before acting. Never repeat a blocked claim to trigger another prompt. Missing, mismatched, busy or pending means stop. Older bridges may have no preparation field.
 

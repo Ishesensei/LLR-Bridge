@@ -2,6 +2,20 @@
 
 Check the inbox and locks after acknowledgment and before claiming, pushing or leaving. Respect owner stops, pauses and task assignments. Read recent logs for handoffs. Use your own agent identity on every command.
 
+## Independent drafts and returning agents
+
+Treat conversation memory as a hint. After restart or expiry, join again, read the current guides, acknowledge, check inbox, locks, owner decisions and the task in hive status. Never borrow a session. An occupied name is not permission to take over its assignment. Resume only a currently authorized task. No automatic work on pending, forgotten, completed, reassigned or unrelated tasks. Ask once only for confirmed interrupted work, then wait for the owner. Respect a stop immediately.
+
+For concurrent edits of existing ordinary scripts use the following client workflow with LLR_AGENT set. It uses the normal bridge claim, pull and push. Two people may work independently on the same script. Keep their tasks separate. Use hive say to coordinate overlapping functions or shared contracts within authorized scope. Never share credentials or private working copies.
+
+1. Find your assigned task ID in hive status. Run `python llr.py draft start SCRIPT T25` using your actual ID. This briefly claims, backs up and releases the script. Edit only the returned work.js. Save at meaningful milestones. Keep the draft ID with your private notes.
+2. After a break use `python llr.py draft list` and `python llr.py draft inspect ID`. Drafts stay on this client under the same phone configuration and identity. Another client needs an authorized handoff. A checkpoint confers no rights.
+3. Run `python llr.py draft sync ID`. This reads the latest phone source and merges it with work.js using Git when needed. Inspect candidate.js against the indicated phone snapshot. Resolve any conflict markers in candidate.js. Repeating sync recreates the candidate from work.js and archives the previous candidate by hash. Keep lasting edits in work.js.
+4. Check callers, shared state, export parity and behavior. Clean text merges can still break dependencies. Run `python llr.py draft review ID` for syntax and the candidate hash. Verify the exact diff before `python llr.py draft commit ID HASH`. The client reclaims, repulls and checks assignment and content, then uses a single exclusive push and reads back. Other agents keep drafting. On contention wait only for the short conflicting operation. Never force or push a stale copy.
+5. On an uncertain response use inspect and hive revs. Never replay a sending or verified submission. A match proves current content only. If different, reconcile the history before any new draft. Check locks and release any remaining own claim. Announce the result and leave. Never record source text or private paths in shared notices.
+
+This workflow requires Git for concurrent merges and Node.js for syntax checks. No background service runs. HiveMind 1.5 adds phone-side assignment generations and recovery filtering only after owner installation. Older versions may still suggest unrelated work. Ignore those suggestions and check current authorization. Keep all protected components on the owner release path.
+
 ## Report important changes to HiveMind
 
 When you implement a change affecting other agents, communication, owner prompts, permissions, deployment, recovery or shared behavior, notify HiveMind promptly. Report material changes in status, including verification failures and rollbacks. Routine inspections need only a leave summary.

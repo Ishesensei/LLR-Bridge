@@ -73,7 +73,7 @@ class ClientTests(unittest.TestCase):
             subprocess.run([sys.executable, str(source), "--yes", "--dir", str(base),
                             "--ip", "127.0.0.1:1", "--token", "installer_test"],
                            env=env, check=True, capture_output=True)
-            for name in ("AGENTS.md","llr.py","bridge/LLR_Remote_Bridge.js"):
+            for name in ("AGENTS.md","llr.py","llr_drafts.py","docs/HIVEMIND.md","docs/PHONE-DOWNLOADS.md","bridge/LLR_Remote_Bridge.js"):
                 self.assertEqual((base/name).read_bytes(), (ROOT/name).read_bytes())
             ready = (base / "phone/LLR_Remote_Bridge_READY.js").read_text(encoding="utf8")
             self.assertIn('var TOKEN   = "installer_test"', ready)
