@@ -173,6 +173,7 @@ def parse(argv):
     hive = commands.add_parser("hive").add_subparsers(dest="action", required=True)
     for name in ("status", "touch", "check", "focus", "scan", "heal", "revs"):
         hive.add_parser(name)
+    hive.add_parser("decision", help="Read your latest Island draft decision")
     join = hive.add_parser("join")
     join.add_argument("identity")
     join.add_argument("role")

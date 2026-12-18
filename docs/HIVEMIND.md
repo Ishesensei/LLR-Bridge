@@ -35,3 +35,11 @@ Multiple agents may work concurrently on the same script using private drafts (`
 ## Keep Guidance Current
 
 `AGENTS.md` is compared byte-for-byte with `/LLR-Remote_Bridge` on the phone. Keep evolving operational rules here in `docs/HIVEMIND.md` (and `docs/PHONE-DOWNLOADS.md` for manual staging) so client/phone protocol stays compatible without requiring bridge reinstalls.
+
+## Optional owner review for ordinary drafts (bridge 4.1.1)
+
+When the owner asks to review an ordinary change, use `python llr.py draft offer ID HASH "Summary of the exact change"` after draft review. Use a clear description of impact. No new credentials are required. Never fall back to commit or push to get around an owner decision. The offer flow only covers existing editable /OrbTheme scripts. It cannot update the bridge, HiveMind, AgentGuide, Re_DynamicIsland or generated scripts.
+
+One proposal is held in memory for the active session. The Island opens a review card. Allow rechecks the assignment, conflicts and source, makes a private backup, and attempts a verified save. Deny and Throw out end the request. Ignore leaves it pending until the session ends or the bridge restarts. Do not prompt again. Keep the session active during review. Read `python llr.py draft inspect ID` for a matching decision and content check. If the state is unclear, inspect revisions. Never replay. Report the result and leave. The latest backup replaces the previous one. Only an unambiguous failed save with an intact claim can be automatically rolled back.
+
+This is opt-in. Regular push and draft commit retain their existing behavior. The public bridge has no publisher key workflow. A legacy bridge may expose different commands. Check the installed version.

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 ishesensei. Personal use only. See https://github.com/ishesensei/llr-bridge/blob/main/LICENSE
 // ===== LLR <-> AI live bridge  v4.1 =====
+// @version 4.1.1
 // Create this as a script in Lightning Launcher Revival (LLR).
 // Run once  -> starts the bridge.   Run again -> stops it.
 //
@@ -42,7 +43,7 @@ function recoveryStore() {
     };
 }
 
-function agentGate(storage) {
+function agentGate(storage,ownerUI) {
     // These capabilities exist only for this instance of the listener.
     // Do not use the agent name or HiveMind's public agent records as secrets.
     var sessions = {}, idleMs = 300000;
@@ -65,6 +66,9 @@ function agentGate(storage) {
         if (storage) storage.write(records);
     }
     function forget(name) {
+        if(pendingReview && pendingReview.agent===name){
+            pendingReview.state="expired";ownerUI.clear(pendingReview.id);pendingReview=null;
+        }
         delete sessions[name];
         if (records[name]) { delete records[name]; save(); }
     }
@@ -169,6 +173,86 @@ function agentGate(storage) {
                    summary:"Saved " + name, status:"done"});
         return result;
     }
+    // Ordinary drafts only. A pending card never owns a script lock.
+    var pendingReview=null, receipt=null;
+    function offerDraft(hm,ag,s,p){
+        var name=p.script,obj=editable(name),task=p.task,source=p.text;
+        if(!obj || !/^T[0-9]+$/.test(task) || typeof p.summary!=="string" ||
+           !p.summary.trim() || p.summary.length>180 || /[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(p.summary))
+            refuse(400,"Existing script, task ID and one-line summary required");
+        if(!ownerUI)refuse(409,"Island review unavailable");
+        validate(source);
+        var path=String(obj.getPath()),base=String(obj.getText());
+        if(!/^\/OrbTheme(\/|$)/.test(path) || source.indexOf(TOKEN)>=0 || p.summary.indexOf(TOKEN)>=0)
+            refuse(403,"Only ordinary theme updates are eligible");
+        var id=ownerUI.hash(JSON.stringify([ag,task,name,path,p.base,source,p.summary])).slice(0,24);
+        if(receipt && receipt.id===id)return receipt;
+        if(pendingReview || ownerUI.busy())refuse(409,"Owner review slot occupied");
+        if(typeof p.base!=="string" || ownerUI.hash(base)!==p.base || source===base)refuse(409,"Recheck current source");
+        var generation;
+        function check(){
+            var state=hm.get(),board=state.board,row=board && board.rows[task];
+            if(!ownerUI.live() || sessions[ag]!==s || !s.ready || s.until<=clockMs() ||
+               s.guide!==guide() || !active(hm,ag) || !row || board.hold ||
+               (row.state!=="working" && row.state!=="resumed") ||
+               (row.lead!==ag && (row.accepted||[]).indexOf(ag)<0) ||
+               (generation && generation!==JSON.stringify([row.generation,row.goal,row.lead,row.state,row.replace])))
+                refuse(409,"Assignment changed or unavailable");
+            generation=JSON.stringify([row.generation,row.goal,row.lead,row.state,row.replace]);
+            var latest=editable(name);
+            if(!latest || String(latest.getPath())!==path || String(latest.getText())!==base)
+                refuse(409,"Source changed");
+        }
+        check();
+        var item={id:id,agent:ag,state:"pending",script:name};
+        function finish(status){
+            item.state=status;pendingReview=null;ownerUI.clear(id);
+        }
+        function decide(action){
+            if(pendingReview!==item || item.state!=="pending" || !ownerUI.live())return;
+            if(action==="ignore")return;
+            if(action==="deny" || action==="discard"){finish(action==="deny"?"denied":"discarded");return;}
+            if(action!=="allow")return;
+            var held=false,writing=false,status="stale";
+            try{
+                check();
+                if(hm.get().locks[name] || requireOK(hm.inbox({agent:ag,unreadOnly:true,markRead:false})).messages.length){
+                    ownerUI.note("Agent busy or unread messages. Review later.");return;
+                }
+                change(hm,ag,s,{action:"claim",script:name,task:"["+task+"] "+p.summary});
+                held=true;
+                var snap=requireOK(hm.pull({agent:ag,script:name}));
+                if(String(snap.text)!==base)throw Error("Changed");
+                s.claims[name].base=base;s.claims[name].rev=snap.rev;
+                ownerUI.backup(name,path,base);
+                check();
+                if(!ownerUI.focused())throw Error("Launcher lost focus");
+                writing=true;
+                change(hm,ag,s,{action:"push",script:name,text:source});
+                held=false;
+                if(String(obj.getText())!==source)throw Error("Readback failed");
+                status="installed";
+            }catch(e){
+                if(writing){
+                    status="inspect";
+                    try{
+                        var actual=String(obj.getText());
+                        if(actual===source && held && hm.get().locks[name] && hm.get().locks[name].agent===ag){
+                            obj.setText(base);LL.save();
+                            if(String(obj.getText())===base)status="restored";
+                        }else if(actual===base)status="unchanged";
+                    }catch(ignore){}
+                }
+            }finally{
+                if(held)try{change(hm,ag,s,{action:"release",script:name});}catch(ignore){}
+            }
+            finish(status);ownerUI.note(name+" · "+status);
+        }
+        receipt=pendingReview=item;
+        try{ownerUI.pin(id,ag+" · "+task+"\n"+name+"\n"+p.summary,decide);}
+        catch(e){pendingReview=receipt=null;ownerUI.clear(id);refuse(409,"Unable to show Island review");}
+        return item;
+    }
     function history(hm, ag, s, p) {
         var revs = hm.revs(), list = p.action === "redo" ? revs.redo : revs.undo;
         var steps = p.steps, i;
@@ -267,6 +351,8 @@ function agentGate(storage) {
             hm.report({agent:ag, op:"active", summary:"Running " + op, status:"working"});
         s.until = now + idleMs;
         switch (op) {
+        case "offer": return offerDraft(hm,ag,s,p);
+        case "decision": return receipt && receipt.agent===ag ? receipt : {state:"none"};
         case "status": return hm.get();
         case "touch": return {ok:true};
         case "logs": return hm.get().logs.slice(0, Math.min(80, Math.max(1, Number(p.limit) || 5)));
@@ -324,6 +410,70 @@ function screenshot(scale) {
         bm.compress(android.graphics.Bitmap.CompressFormat.JPEG,75,bos);
         return String(android.util.Base64.encodeToString(bos.toByteArray(),2));
     } finally { bm.recycle(); }
+}
+
+function islandDraftUI(channel){
+    var key="orbIslandPendingRelease",dialog=null,card=null;
+    function live(){return props.get(KEY)===channel && channel.isOpen();}
+    function focused(){
+        var a=getActiveScreen().getContext();
+        return !a.isFinishing() && a.getSystemService("power").isInteractive() &&
+            !a.getSystemService("keyguard").isKeyguardLocked() &&
+            (dialog?dialog.getWindow():a.getWindow()).getDecorView().hasWindowFocus();
+    }
+    function sync(){var hm=props.get("orbHiveMind");if(hm)hm.syncPill();}
+    function clear(id){
+        if(card && card.id===id){
+            if(props.get(key)===card)props.remove(key);
+            card=null;if(dialog)dialog.dismiss();dialog=null;sync();
+        }
+    }
+    function pin(id,summary,decide){
+        function open(){
+            if(!card || card.id!==id || !live() || dialog || !focused())return;
+            var a=getActiveScreen().getContext(),box=new android.widget.LinearLayout(a);
+            box.setOrientation(1);
+            var b=new android.app.AlertDialog.Builder(a);
+            b.setTitle("Review theme change");b.setMessage(summary+"\n\nAllow saves a backup and applies this change.");
+            var d=b.setView(box).create();d.getWindow().addFlags(8192);
+            function button(title,action){
+                var v=new android.widget.Button(a);v.setText(title);v.setFilterTouchesWhenObscured(true);
+                v.setOnClickListener(new android.view.View.OnClickListener({onClick:function(){
+                    if(dialog!==d || !live() || !focused() || !v.isEnabled())return;
+                    try{decide(action);}finally{d.dismiss();}
+                }}));
+                box.addView(v);return v;
+            }
+            var ok=button("Allow","allow");ok.setEnabled(false);
+            button("Deny","deny");button("Throw out","discard");button("Ignore","ignore");
+            d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener({onDismiss:function(){
+                if(dialog===d)dialog=null;
+            }}));
+            d.show();dialog=d;later(function(){if(dialog===d)ok.setEnabled(true);},700);
+        }
+        card={id:id,summary:summary,open:open};
+        props.put(key,card);sync();
+        later(function(){
+            if(!card || card.id!==id || !live())return;
+            var island=props.get("orbDynamicIsland");if(island)island.expand();
+        },300);
+    }
+    return {pin:pin,clear:clear,live:live,focused:focused,note:toast,
+        busy:function(){return !!props.get(key);},
+        hash:function(value){
+            var bytes=new java.lang.String(value).getBytes("UTF-8"),out="";
+            var hash=java.security.MessageDigest.getInstance("SHA-256").digest(bytes);
+            for(var i=0;i<hash.length;i++)out+=("0"+(Number(hash[i])&255).toString(16)).slice(-2);
+            return out;
+        },
+        backup:function(name,path,text){
+            var prefs=LL.getContext().getSharedPreferences("llr_theme_backup_v1",0);
+            var data=JSON.stringify({name:name,path:path,text:text});
+            if(!prefs.edit().putString("previous",data).commit() || String(prefs.getString("previous",""))!==data)
+                throw Error("Backup failed");
+        },
+        close:function(){if(card)clear(card.id);}
+    };
 }
 
 function ctx() {
@@ -384,6 +534,9 @@ if (old == null && TOKEN.indexOf("CHANGE_ME") == 0) {
     try { old.close(); } catch (e) {}
     try { old[0].shutdownNow(); } catch (e) {}
     try { old[1].close(); } catch (e) {}
+    var endReview=props.remove(KEY+".endReview");
+    if(endReview)try{endReview();}catch(ignore){}
+    props.remove(KEY+".reviewChannel");
     props.remove(KEY);
     // Close the active registrations now. The timer may already have stopped.
     try { agentGate(recoveryStore()).sweep(props.get("orbHiveMind"), clockMs()); }
@@ -396,7 +549,6 @@ if (old == null && TOKEN.indexOf("CHANGE_ME") == 0) {
 
     var chan = null, gate;
     try {
-        gate = agentGate(recoveryStore());
         chan = java.nio.channels.ServerSocketChannel.open();
         chan.socket().setReuseAddress(true);
         chan.socket().bind(new java.net.InetSocketAddress(PORT));
@@ -408,7 +560,11 @@ if (old == null && TOKEN.indexOf("CHANGE_ME") == 0) {
     }
 
     if (chan != null) {
+        var ownerUI=islandDraftUI(chan);
+        gate=agentGate(recoveryStore(),ownerUI);
         props.put(KEY, chan);
+        props.put(KEY+".reviewChannel",chan);
+        props.put(KEY+".endReview",ownerUI.close);
         var ticks = 0;
 
         var readLine = function (inp) {
